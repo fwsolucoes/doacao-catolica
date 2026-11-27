@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFetcher, useParams } from "react-router";
+import { useCampaignLayout } from "~/client/hooks/useCampaignLayout";
 import type { AmbassadorsLoader } from "~/client/types/ambassadorsLoader";
 import { Avatar, AvatarFallback } from "~/client/components/ui/avatar";
 import { Badge } from "~/client/components/ui/badge";
@@ -44,6 +45,8 @@ function LinkAmbassadorDialog({ donor, onClose }: LinkAmbassadorDialogProps) {
   const searchRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [selectedAmbassadorId, setSelectedAmbassadorId] = useState("");
+  const { isPermissionGranted } = useCampaignLayout();
+  const canViewFinancial = isPermissionGranted("VIEW_FINANCIAL_REPORTS");
 
   useEffect(() => {
     if (!donor) return;
@@ -162,14 +165,16 @@ function LinkAmbassadorDialog({ donor, onClose }: LinkAmbassadorDialogProps) {
                     </div>
                   </div>
                   <div className="flex items-center justify-between gap-4 border-t border-border pt-3 text-sm">
-                    <div className="flex flex-col">
-                      <span className="font-semibold text-foreground">
-                        {formatCurrency(String(donor.amount))}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        todo dia {donor.payDay}
-                      </span>
-                    </div>
+                    {canViewFinancial && (
+                      <div className="flex flex-col">
+                        <span className="font-semibold text-foreground">
+                          {formatCurrency(String(donor.amount))}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          todo dia {donor.payDay}
+                        </span>
+                      </div>
+                    )}
                     <Badge variant="neutral">
                       {PAYMENT_METHOD_LABEL[donor.paymentMethod] ??
                         donor.paymentMethod}

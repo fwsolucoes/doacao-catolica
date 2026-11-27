@@ -50,20 +50,24 @@ function MetricCard({
         <p className="text-xs text-muted-foreground">{subtitle}</p>
       </div>
 
-      <Separator />
-      <div className="flex flex-col gap-2 py-4">
-        {breakdown.map((item) => (
-          <div key={item.label} className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <item.icon size={14} className="shrink-0 text-muted-foreground" />
-              <span className="text-xs text-muted-foreground">
-                {item.label}
-              </span>
-            </div>
-            <span className="text-xs text-foreground">{item.value}</span>
+      {breakdown.length > 0 && (
+        <>
+          <Separator />
+          <div className="flex flex-col gap-2 py-4">
+            {breakdown.map((item) => (
+              <div key={item.label} className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <item.icon size={14} className="shrink-0 text-muted-foreground" />
+                  <span className="text-xs text-muted-foreground">
+                    {item.label}
+                  </span>
+                </div>
+                <span className="text-xs text-foreground">{item.value}</span>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </>
+      )}
     </div>
   );
 }

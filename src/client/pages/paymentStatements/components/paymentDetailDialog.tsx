@@ -10,7 +10,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { useFetcher, useParams } from "react-router";
+import { useFetcher, useLoaderData, useParams } from "react-router";
 import { CancelManualPaymentDialog } from "./cancelManualPaymentDialog";
 import { CancelPaymentDialog } from "./cancelPaymentDialog";
 import { ManualPaymentDialog } from "./manualPaymentDialog";
@@ -140,6 +140,7 @@ function NotificationCard({ item }: { item: NotificationItem }) {
 
 function PaymentDetailDialog({ payment, onClose }: PaymentDetailDialogProps) {
   const { campaignId } = useParams<{ campaignId: string }>();
+  const { canViewFinancial } = useLoaderData<DonationsLoader>();
   const fetcher = useFetcher<NotificationItem[]>();
   const [activeTab, setActiveTab] = useState<Tab>("details");
   const [channelFilter, setChannelFilter] = useState("all");
@@ -236,9 +237,11 @@ function PaymentDetailDialog({ payment, onClose }: PaymentDetailDialogProps) {
             </div>
 
             <div className="flex shrink-0 items-center gap-2.5 sm:flex-col sm:items-end sm:gap-0">
-              <div className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-                {payment?.amount}
-              </div>
+              {canViewFinancial && (
+                <div className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+                  {payment?.amount}
+                </div>
+              )}
               {payment && (
                 <Badge
                   className="sm:mt-1"
@@ -329,14 +332,16 @@ function PaymentDetailDialog({ payment, onClose }: PaymentDetailDialogProps) {
                       </Badge>
                     </div>
                   </div>
-                  <div className="space-y-1">
-                    <div className="text-xs uppercase tracking-wide text-muted-foreground">
-                      Valor
+                  {canViewFinancial && (
+                    <div className="space-y-1">
+                      <div className="text-xs uppercase tracking-wide text-muted-foreground">
+                        Valor
+                      </div>
+                      <div className="text-base font-semibold text-foreground">
+                        {payment.amount}
+                      </div>
                     </div>
-                    <div className="text-base font-semibold text-foreground">
-                      {payment.amount}
-                    </div>
-                  </div>
+                  )}
                   <div className="space-y-1">
                     <div className="text-xs uppercase tracking-wide text-muted-foreground">
                       Vencimento

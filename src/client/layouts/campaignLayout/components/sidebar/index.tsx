@@ -28,6 +28,10 @@ import {
 type Permission = (typeof PROJECT_ALL_PERMISSIONS)[number];
 
 const SHALOM_ACCOUNT_ID = 94699;
+// nome exato de perfil vindo da API — não há chave de permissão própria para
+// esconder Sorteios/Mensagens, então a checagem é por nome de perfil mesmo
+// (normalizado para minúsculas/sem espaço nas pontas antes de comparar).
+const DONOR_RELATIONSHIP_MANAGER_ROLE_NAME = "gestor de relacionamento com doadores";
 
 const sections: SidebarNavSection[] = [
   {
@@ -96,23 +100,32 @@ function AppSidebar() {
   const campaignAccountId = campaignData?.campaign?.accountId ?? null;
   const showShalomMetrics = campaignAccountId === SHALOM_ACCOUNT_ID;
   const isOfficialDoacaoCatolica = campaignData?.whatsappSettings?.type !== "custom";
-  const { isPermissionGranted } = useCampaignLayout();
+  const { isPermissionGranted, projectRole } = useCampaignLayout();
+  const isDonorRelationshipManager =
+    projectRole.name.trim().toLowerCase() === DONOR_RELATIONSHIP_MANAGER_ROLE_NAME;
 
   const visibleSections: SidebarNavSection[] = sections.map((section) => ({
     ...section,
-    items: section.items.map((item) =>
-      item.subItems
-        ? {
-            ...item,
-            subItems: item.subItems.filter((sub) => {
-              if (sub.label === "Métricas Shalom" && !showShalomMetrics) return false;
-              if (sub.label === "Templates META") return !isOfficialDoacaoCatolica;
-              if (sub.permission) return isPermissionGranted(sub.permission as Permission);
-              return true;
-            }),
-          }
-        : item,
-    ),
+    items: section.items
+      .filter((item) => {
+        if (isDonorRelationshipManager && (item.label === "Sorteios" || item.label === "Mensagens")) {
+          return false;
+        }
+        return true;
+      })
+      .map((item) =>
+        item.subItems
+          ? {
+              ...item,
+              subItems: item.subItems.filter((sub) => {
+                if (sub.label === "Métricas Shalom" && !showShalomMetrics) return false;
+                if (sub.label === "Templates META") return !isOfficialDoacaoCatolica;
+                if (sub.permission) return isPermissionGranted(sub.permission as Permission);
+                return true;
+              }),
+            }
+          : item,
+      ),
   }));
 
   return (

@@ -1,10 +1,18 @@
 import type { Route } from "+/api.campaign.donationsExport";
+import { redirect } from "react-router";
 import { getMonthDates } from "~/lib/getMonthDates";
 import { RouteAdapter } from "~/infra/adapters/routeAdapter";
+import { AuthService } from "~/infra/services/authService";
+import { requireProjectPermissionApi } from "~/infra/services/requireProjectPermission";
 import { environmentVariables } from "~/main/config/environmentVariables";
 
 export async function loader(args: Route.LoaderArgs) {
   const adaptedRoute = await RouteAdapter.adaptRoute(args);
+
+  const user = await AuthService.getAuthStorage(adaptedRoute);
+  if (!user) throw redirect("/sign-in");
+  await requireProjectPermissionApi(adaptedRoute, user, "EXPORT_FINANCIAL_REPORTS");
+
   const { campaignId } = adaptedRoute.params;
   const { start_date, end_date, date_type, origin, type, status, notified_email, notified_whatsapp, search, customer_reference } = adaptedRoute.query;
 

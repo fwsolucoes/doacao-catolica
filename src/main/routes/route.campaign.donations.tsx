@@ -5,6 +5,7 @@ import { ErrorBoundaryPage } from "~/client/pages/errorBoundary";
 import { ErrorHandlerAdapter } from "~/infra/adapters/errorHandlerAdapter";
 import { RouteAdapter } from "~/infra/adapters/routeAdapter";
 import { AuthService } from "~/infra/services/authService";
+import { resolveProjectPermissions } from "~/infra/services/requireProjectPermission";
 import { getPaymentMetrics, listPayments } from "../factories/paymentMetrics/getPaymentMetricsFactory";
 import { listDonorsByCampaign } from "../factories/donor/listDonorsByCampaignFactory";
 import { getDonationsSummary } from "../factories/donationsSummary/getDonationsSummaryFactory";
@@ -17,15 +18,25 @@ export async function loader(args: Route.LoaderArgs) {
   const user = await AuthService.getAuthStorage(adaptedRoute);
   if (!user) throw redirect("/sign-in");
 
-  const [metrics, payments, donors, summary, { paymentMethods }] = await Promise.all([
+  const [metrics, payments, donors, summary, { paymentMethods }, { projectPermissions }] = await Promise.all([
     getPaymentMetrics.handle(adaptedRoute),
     listPayments.handle(adaptedRoute),
     listDonorsByCampaign.handle(adaptedRoute),
     getDonationsSummary.handle(adaptedRoute),
     paymentMethodFactory.handleLoader(adaptedRoute),
+    resolveProjectPermissions(adaptedRoute, user),
   ]);
 
-  return { metrics, payments, donors, summary, paymentMethods, campaigns: [] as Array<{ id: string; name: string }> };
+  return {
+    metrics,
+    payments,
+    donors,
+    summary,
+    paymentMethods,
+    campaigns: [] as Array<{ id: string; name: string }>,
+    canViewFinancial: projectPermissions.includes("VIEW_FINANCIAL_REPORTS"),
+    canExportFinancial: projectPermissions.includes("EXPORT_FINANCIAL_REPORTS"),
+  };
 }
 
 export async function action(args: Route.ActionArgs) {

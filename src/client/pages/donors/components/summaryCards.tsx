@@ -1,6 +1,7 @@
 import { HandCoins, RefreshCw, UserPlus, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useLoaderData } from "react-router";
+import { Can } from "~/client/components/can";
 import type { DonorsLoader } from "~/client/types/donorsLoader";
 import { formatCurrency } from "~/lib/formatCurrency";
 import { cn } from "~/lib/utils";
@@ -68,22 +69,24 @@ function DonorsSummaryCards() {
         iconBg="bg-[rgba(var(--spotlight-info),0.1)]"
         iconColor="text-[rgb(var(--spotlight-info))]"
       />
-      <SummaryCard
-        label="Total recorrente"
-        value={formatCurrency(String(summary.totalRecurringAmount))}
-        subtitle="doações previstas /mês"
-        icon={RefreshCw}
-        iconBg="bg-[rgba(var(--spotlight-warning),0.1)]"
-        iconColor="text-[rgb(var(--spotlight-warning))]"
-      />
-      <SummaryCard
-        label="Valor médio"
-        value={formatCurrency(String(summary.averageDonationAmount))}
-        subtitle="por doação"
-        icon={HandCoins}
-        iconBg="bg-[rgba(var(--spotlight-success),0.1)]"
-        iconColor="text-[rgb(var(--spotlight-success))]"
-      />
+      <Can permission="VIEW_FINANCIAL_REPORTS">
+        <SummaryCard
+          label="Total recorrente"
+          value={formatCurrency(String(summary.totalRecurringAmount))}
+          subtitle="doações previstas /mês"
+          icon={RefreshCw}
+          iconBg="bg-[rgba(var(--spotlight-warning),0.1)]"
+          iconColor="text-[rgb(var(--spotlight-warning))]"
+        />
+        <SummaryCard
+          label="Valor médio"
+          value={formatCurrency(String(summary.averageDonationAmount))}
+          subtitle="por doação"
+          icon={HandCoins}
+          iconBg="bg-[rgba(var(--spotlight-success),0.1)]"
+          iconColor="text-[rgb(var(--spotlight-success))]"
+        />
+      </Can>
     </div>
   );
 }

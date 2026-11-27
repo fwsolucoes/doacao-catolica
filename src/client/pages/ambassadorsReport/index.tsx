@@ -21,6 +21,8 @@ import {
   Tooltip,
 } from "chart.js";
 import { useLoaderData, useLocation, useNavigate, useParams } from "react-router";
+import { Can } from "~/client/components/can";
+import { useCampaignLayout } from "~/client/hooks/useCampaignLayout";
 import { Button } from "~/client/components/ui/button";
 import { Card } from "~/client/components/ui/card";
 import { Input } from "~/client/components/ui/input";
@@ -84,6 +86,8 @@ const ALL_REGIONS_VALUE = "all";
 
 function AmbassadorsReportPage() {
   const { dashboard, regions, showRegionFilter } = useLoaderData<AmbassadorsDashboardLoader>();
+  const { isPermissionGranted } = useCampaignLayout();
+  const canViewFinancial = isPermissionGranted("VIEW_FINANCIAL_REPORTS");
   const navigate = useNavigate();
   const location = useLocation();
   const { campaignId } = useParams<{ campaignId: string }>();
@@ -221,18 +225,22 @@ function AmbassadorsReportPage() {
         borderRadius: 3,
         yAxisID: "y",
       },
-      {
-        type: "line" as const,
-        label: "Valor (R$)",
-        data: chartAmounts,
-        borderColor: "#16a34a",
-        backgroundColor: "transparent",
-        fill: false,
-        tension: 0.4,
-        pointRadius: 3,
-        pointBackgroundColor: "#16a34a",
-        yAxisID: "y1",
-      },
+      ...(canViewFinancial
+        ? [
+            {
+              type: "line" as const,
+              label: "Valor (R$)",
+              data: chartAmounts,
+              borderColor: "#16a34a",
+              backgroundColor: "transparent",
+              fill: false,
+              tension: 0.4,
+              pointRadius: 3,
+              pointBackgroundColor: "#16a34a",
+              yAxisID: "y1",
+            },
+          ]
+        : []),
     ],
   };
 
@@ -260,20 +268,24 @@ function AmbassadorsReportPage() {
         grid: { color: "rgba(0,0,0,0.05)" },
         ticks: { font: { size: 11 }, stepSize: Math.max(1, Math.floor(yMax / 4)) },
       },
-      y1: {
-        position: "right" as const,
-        min: 0,
-        max: y1Max || 500,
-        grid: { drawOnChartArea: false },
-        ticks: {
-          font: { size: 11 },
-          callback: (v: number | string) => {
-            const val = Number(v);
-            if (val === 0) return "R$ 0k";
-            return `R$ ${(val / 1000).toFixed(0)}k`;
-          },
-        },
-      },
+      ...(canViewFinancial
+        ? {
+            y1: {
+              position: "right" as const,
+              min: 0,
+              max: y1Max || 500,
+              grid: { drawOnChartArea: false },
+              ticks: {
+                font: { size: 11 },
+                callback: (v: number | string) => {
+                  const val = Number(v);
+                  if (val === 0) return "R$ 0k";
+                  return `R$ ${(val / 1000).toFixed(0)}k`;
+                },
+              },
+            },
+          }
+        : {}),
     },
   };
 
@@ -365,15 +377,17 @@ function AmbassadorsReportPage() {
             Desempenho dos embaixadores, indicações e arrecadação no período selecionado.
           </p>
         </div>
-        <Button asChild variant="outline" className="gap-2">
-          <a
-            href={`/campaign/${campaignId}/api/ambassadors-export${location.search}`}
-            download
-          >
-            <FileText size={16} />
-            Exportar CSV
-          </a>
-        </Button>
+        <Can permission="EXPORT_FINANCIAL_REPORTS">
+          <Button asChild variant="outline" className="gap-2">
+            <a
+              href={`/campaign/${campaignId}/api/ambassadors-export${location.search}`}
+              download
+            >
+              <FileText size={16} />
+              Exportar CSV
+            </a>
+          </Button>
+        </Can>
       </div>
 
       <Card.Root className="gap-4 p-6">
@@ -471,13 +485,15 @@ function AmbassadorsReportPage() {
           <Card.MetricValue>{summary.totalIndications.toLocaleString("pt-BR")}</Card.MetricValue>
           <span className="text-xs text-muted-foreground">Desde o cadastro dos embaixadores</span>
         </Card.Root>
-        <Card.Root className="gap-3 p-6">
-          <Card.MetricHeader label="Total em recorrências" icon={Repeat2} color="info" />
-          <Card.MetricValue>{fmt(summary.totalRecurringAmount)}</Card.MetricValue>
-          <span className="text-xs text-muted-foreground">
-            Valor recorrente ativo gerado por indicações
-          </span>
-        </Card.Root>
+        <Can permission="VIEW_FINANCIAL_REPORTS">
+          <Card.Root className="gap-3 p-6">
+            <Card.MetricHeader label="Total em recorrências" icon={Repeat2} color="info" />
+            <Card.MetricValue>{fmt(summary.totalRecurringAmount)}</Card.MetricValue>
+            <span className="text-xs text-muted-foreground">
+              Valor recorrente ativo gerado por indicações
+            </span>
+          </Card.Root>
+        </Can>
       </div>
 
       <Card.Root className="gap-4 p-6">
@@ -490,12 +506,14 @@ function AmbassadorsReportPage() {
       </Card.Root>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card.Root className="gap-4 p-6">
-          <p className="text-sm font-semibold text-(--text-heading)">Faixas de valores das doações</p>
-          <div className="h-64">
-            <Bar data={donationBracketsData} options={bracketsOptions} />
-          </div>
-        </Card.Root>
+        <Can permission="VIEW_FINANCIAL_REPORTS">
+          <Card.Root className="gap-4 p-6">
+            <p className="text-sm font-semibold text-(--text-heading)">Faixas de valores das doações</p>
+            <div className="h-64">
+              <Bar data={donationBracketsData} options={bracketsOptions} />
+            </div>
+          </Card.Root>
+        </Can>
 
         <Card.Root className="gap-6 p-6">
           <p className="text-sm font-semibold text-(--text-heading)">Formas de pagamento</p>
@@ -511,9 +529,11 @@ function AmbassadorsReportPage() {
                     style={{ backgroundColor: CHART_COLORS[i % CHART_COLORS.length] }}
                   />
                   <span className="flex-1 text-sm text-(--text-heading)">{m.label}</span>
-                  <span className="text-sm font-semibold text-(--text-heading)">
-                    {fmt(m.totalAmount)}
-                  </span>
+                  {canViewFinancial && (
+                    <span className="text-sm font-semibold text-(--text-heading)">
+                      {fmt(m.totalAmount)}
+                    </span>
+                  )}
                   <span className="text-sm text-muted-foreground">({m.percentage}%)</span>
                 </div>
               ))}
@@ -587,7 +607,9 @@ function AmbassadorsReportPage() {
                 <Table.Head>Cadastro</Table.Head>
                 <Table.Head className="text-right">Indicações no período</Table.Head>
                 <Table.Head className="text-right">Indicações acumuladas</Table.Head>
-                <Table.Head className="text-right">Recorrências (R$)</Table.Head>
+                {canViewFinancial && (
+                  <Table.Head className="text-right">Recorrências (R$)</Table.Head>
+                )}
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -607,9 +629,11 @@ function AmbassadorsReportPage() {
                     <Table.Cell className="text-right text-muted-foreground">
                       {a.totalIndications}
                     </Table.Cell>
-                    <Table.Cell className="text-right font-medium">
-                      {a.totalRecurringAmount}
-                    </Table.Cell>
+                    {canViewFinancial && (
+                      <Table.Cell className="text-right font-medium">
+                        {a.totalRecurringAmount}
+                      </Table.Cell>
+                    )}
                   </Table.Row>
                 ))
               )}

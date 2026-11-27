@@ -39,7 +39,8 @@ type FilterDraft = {
 };
 
 function MonthlyDonorsReportPage() {
-  const { monthlyDonors, campaigns } = useLoaderData<MonthlyDonorsReportLoader>();
+  const { monthlyDonors, campaigns, canViewFinancial, canExportFinancial } =
+    useLoaderData<MonthlyDonorsReportLoader>();
   const navigate = useNavigate();
   const location = useLocation();
   const { campaignId } = useParams<{ campaignId: string }>();
@@ -213,7 +214,7 @@ function MonthlyDonorsReportPage() {
             Valores doados por cada doador em cada mês do período selecionado.
           </p>
         </div>
-        {renderExportButton()}
+        {canExportFinancial && renderExportButton()}
       </div>
 
       <Card.Root className="p-6">
@@ -336,7 +337,7 @@ function MonthlyDonorsReportPage() {
                 </SheetContent>
               </Sheet>
 
-              {renderExportButton("sm")}
+              {canExportFinancial && renderExportButton("sm")}
             </div>
           </div>
           <div className="w-full sm:w-80">
@@ -355,12 +356,16 @@ function MonthlyDonorsReportPage() {
               <Table.Row>
                 <Table.Head>Doador</Table.Head>
                 {isGeneralView && <Table.Head>Campanha</Table.Head>}
-                {monthlyDonors.months.map((month) => (
-                  <Table.Head key={month} className="text-right">
-                    {formatMonthLabel(month)}
-                  </Table.Head>
-                ))}
-                <Table.Head className="text-right">Total</Table.Head>
+                {canViewFinancial && (
+                  <>
+                    {monthlyDonors.months.map((month) => (
+                      <Table.Head key={month} className="text-right">
+                        {formatMonthLabel(month)}
+                      </Table.Head>
+                    ))}
+                    <Table.Head className="text-right">Total</Table.Head>
+                  </>
+                )}
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -407,14 +412,18 @@ function MonthlyDonorsReportPage() {
                           {donor.campaignName}
                         </Table.Cell>
                       )}
-                      {monthlyDonors.months.map((month) => (
-                        <Table.Cell key={month} className="text-right">
-                          {donor.monthlyAmounts[month] ?? "-"}
-                        </Table.Cell>
-                      ))}
-                      <Table.Cell className="text-right font-semibold">
-                        {donor.totalAmount}
-                      </Table.Cell>
+                      {canViewFinancial && (
+                        <>
+                          {monthlyDonors.months.map((month) => (
+                            <Table.Cell key={month} className="text-right">
+                              {donor.monthlyAmounts[month] ?? "-"}
+                            </Table.Cell>
+                          ))}
+                          <Table.Cell className="text-right font-semibold">
+                            {donor.totalAmount}
+                          </Table.Cell>
+                        </>
+                      )}
                     </Table.Row>
                   );
                 })

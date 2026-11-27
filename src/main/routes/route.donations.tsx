@@ -52,7 +52,7 @@ export async function loader(args: Route.LoaderArgs) {
         }
       : allDonationsMock.donors;
 
-  return { ...allDonationsMock, metrics, payments, campaigns, donors };
+  return { ...allDonationsMock, metrics, payments, campaigns, donors, canViewFinancial: true, canExportFinancial: true };
 }
 
 export function ErrorBoundary() {

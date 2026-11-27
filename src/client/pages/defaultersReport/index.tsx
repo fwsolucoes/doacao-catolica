@@ -30,7 +30,7 @@ import { TablePagination } from "~/client/components/ui/table-pagination";
 import type { DefaultersReportLoader } from "~/client/types/defaultersReportLoader";
 
 function DefaultersReportPage() {
-  const { defaultingDonors, months: currentMonths, campaigns } =
+  const { defaultingDonors, months: currentMonths, campaigns, canViewFinancial, canExportFinancial } =
     useLoaderData<DefaultersReportLoader>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -108,7 +108,7 @@ function DefaultersReportPage() {
             e valores pendentes na campanha.
           </p>
         </div>
-        {exportHref && (
+        {exportHref && canExportFinancial && (
           <Button variant="outline" asChild>
             <a href={exportHref}>
               <Download size={16} />
@@ -158,43 +158,47 @@ function DefaultersReportPage() {
           </div>
         </Card.Root>
 
-        <Card.Root className="p-6">
-          <div className="flex items-center gap-4">
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[rgba(var(--spotlight-warning),0.24)] text-[rgb(var(--spotlight-warning))]">
-              <CalendarDays size={24} />
-            </div>
-            <div className="flex flex-col gap-1">
-              <p className="text-sm text-muted-foreground">
-                Total médio por mês
-              </p>
-              <p className="text-xl font-semibold tracking-tight text-(--text-heading)">
-                {defaultingDonors.averageMonthlyAmount}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Média mensal do valor pendente ({currentMonths} meses)
-              </p>
-            </div>
-          </div>
-        </Card.Root>
+        {canViewFinancial && (
+          <>
+            <Card.Root className="p-6">
+              <div className="flex items-center gap-4">
+                <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[rgba(var(--spotlight-warning),0.24)] text-[rgb(var(--spotlight-warning))]">
+                  <CalendarDays size={24} />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <p className="text-sm text-muted-foreground">
+                    Total médio por mês
+                  </p>
+                  <p className="text-xl font-semibold tracking-tight text-(--text-heading)">
+                    {defaultingDonors.averageMonthlyAmount}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Média mensal do valor pendente ({currentMonths} meses)
+                  </p>
+                </div>
+              </div>
+            </Card.Root>
 
-        <Card.Root className="p-6">
-          <div className="flex items-center gap-4">
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-(--badge-violet-bg) text-(--badge-violet-text)">
-              <CircleDollarSign size={24} />
-            </div>
-            <div className="flex flex-col gap-1">
-              <p className="text-sm text-muted-foreground">
-                Total médio por doador
-              </p>
-              <p className="text-xl font-semibold tracking-tight text-(--text-heading)">
-                {defaultingDonors.averageAmountPerDonor}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Total pendente: {defaultingDonors.totalPendingAmount}
-              </p>
-            </div>
-          </div>
-        </Card.Root>
+            <Card.Root className="p-6">
+              <div className="flex items-center gap-4">
+                <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-(--badge-violet-bg) text-(--badge-violet-text)">
+                  <CircleDollarSign size={24} />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <p className="text-sm text-muted-foreground">
+                    Total médio por doador
+                  </p>
+                  <p className="text-xl font-semibold tracking-tight text-(--text-heading)">
+                    {defaultingDonors.averageAmountPerDonor}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Total pendente: {defaultingDonors.totalPendingAmount}
+                  </p>
+                </div>
+              </div>
+            </Card.Root>
+          </>
+        )}
       </div>
 
       <Card.Root className="gap-0 overflow-hidden p-0">
@@ -275,7 +279,7 @@ function DefaultersReportPage() {
                 </>
               )}
 
-              {exportHref && (
+              {exportHref && canExportFinancial && (
                 <Button variant="outline" size="sm" asChild>
                   <a href={exportHref}>
                     <Download size={14} />
@@ -305,7 +309,9 @@ function DefaultersReportPage() {
                 <Table.Head className="text-right">
                   Doações sem pagamento ({currentMonths}m)
                 </Table.Head>
-                <Table.Head className="text-right">Valor pendente</Table.Head>
+                {canViewFinancial && (
+                  <Table.Head className="text-right">Valor pendente</Table.Head>
+                )}
                 <Table.Head>Cadastro</Table.Head>
                 <Table.Head className="text-right">
                   Doações na campanha
@@ -360,19 +366,24 @@ function DefaultersReportPage() {
                           {defaulter.unpaidDonationsCount}
                         </span>
                       </Table.Cell>
-                      <Table.Cell className="text-right font-semibold">
-                        {defaulter.pendingAmount}
-                      </Table.Cell>
+                      {canViewFinancial && (
+                        <Table.Cell className="text-right font-semibold">
+                          {defaulter.pendingAmount}
+                        </Table.Cell>
+                      )}
                       <Table.Cell className="text-muted-foreground">
                         {defaulter.createdAt}
                       </Table.Cell>
                       <Table.Cell className="text-right">
-                        <span className="font-semibold">
-                          {defaulter.totalPaidAmount}
-                        </span>
+                        {canViewFinancial && (
+                          <span className="font-semibold">
+                            {defaulter.totalPaidAmount}
+                            {" "}
+                            ·{" "}
+                          </span>
+                        )}
                         <span className="text-muted-foreground">
-                          {" "}
-                          · {defaulter.totalPaidDonationsCount}
+                          {defaulter.totalPaidDonationsCount}
                         </span>
                       </Table.Cell>
                       <Table.Cell className="text-center">
