@@ -60,6 +60,7 @@ export async function loader(args: Route.LoaderArgs) {
     campaign,
     overview,
     ...permissions,
+    isCampaignAdmin: isOwner || isSuperUser,
     isMonthlyType,
     bannerTotalReceived: metrics?.released ?? null,
     bannerTotalReceivedRaw: metrics?.releasedAmount ?? null,

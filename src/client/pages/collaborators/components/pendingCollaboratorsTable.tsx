@@ -1,6 +1,7 @@
 import { MoreHorizontal, Trash2, UserCheck } from "lucide-react";
 import { useState } from "react";
 import { useLoaderData } from "react-router";
+import { useCampaignLayout } from "~/client/hooks/useCampaignLayout";
 import { Avatar, AvatarFallback } from "~/client/components/ui/avatar";
 import { Badge } from "~/client/components/ui/badge";
 import { Button } from "~/client/components/ui/button";
@@ -34,6 +35,7 @@ function PendingCollaboratorsTable() {
   const [resendTarget, setResendTarget] = useState<PendingCollaborator | null>(
     null,
   );
+  const { isCampaignAdmin } = useCampaignLayout();
 
   const rolesById = buildRolesById(projectRoles);
 
@@ -95,30 +97,32 @@ function PendingCollaboratorsTable() {
                   </Badge>
                 </Table.Cell>
                 <Table.Cell className="text-right">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-9 text-muted-foreground"
-                      >
-                        <MoreHorizontal size={18} />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-48">
-                      <DropdownMenuItem onSelect={() => setResendTarget(invite)}>
-                        <UserCheck size={16} />
-                        Reenviar convite
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        variant="destructive"
-                        onSelect={() => setCancelTarget(invite)}
-                      >
-                        <Trash2 size={16} />
-                        Cancelar convite
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  {isCampaignAdmin && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-9 text-muted-foreground"
+                        >
+                          <MoreHorizontal size={18} />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-48">
+                        <DropdownMenuItem onSelect={() => setResendTarget(invite)}>
+                          <UserCheck size={16} />
+                          Reenviar convite
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onSelect={() => setCancelTarget(invite)}
+                        >
+                          <Trash2 size={16} />
+                          Cancelar convite
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
                 </Table.Cell>
               </Table.Row>
             );

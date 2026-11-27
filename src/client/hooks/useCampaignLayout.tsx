@@ -10,6 +10,7 @@ type CampaignLayoutContextType = {
   isPermissionGranted: (permission: PermissionType) => boolean;
   campaign: CampaignLayoutLoader["campaign"];
   projectRole: CampaignLayoutLoader["projectRole"];
+  isCampaignAdmin: CampaignLayoutLoader["isCampaignAdmin"];
 };
 
 const CampaignLayoutContext = createContext<CampaignLayoutContextType>(
@@ -32,7 +33,8 @@ const CampaignLayoutProvider = ({ children }: { children: ReactNode }) => {
     (m) => m.id === "main/routes/layout.campaignLayout",
   );
 
-  const { campaign, projectRole } = match?.loaderData as CampaignLayoutLoader;
+  const { campaign, projectRole, isCampaignAdmin } =
+    match?.loaderData as CampaignLayoutLoader;
 
   function isPermissionGranted(permission: PermissionType) {
     if (!match)
@@ -42,7 +44,9 @@ const CampaignLayoutProvider = ({ children }: { children: ReactNode }) => {
   }
 
   return (
-    <CampaignLayoutContext.Provider value={{ isPermissionGranted, campaign, projectRole }}>
+    <CampaignLayoutContext.Provider
+      value={{ isPermissionGranted, campaign, projectRole, isCampaignAdmin }}
+    >
       {children}
     </CampaignLayoutContext.Provider>
   );

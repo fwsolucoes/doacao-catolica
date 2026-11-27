@@ -49,6 +49,27 @@ async function requireProjectPermission(
 }
 
 /**
+ * Guarda para actions restritas a dono da campanha/superusuário (ex.:
+ * gerenciar colaboradores — convidar, trocar função, remover acesso).
+ * Não depende de `projectPermissions`: nenhuma chave em
+ * PROJECT_ALL_PERMISSIONS cobre esse caso hoje, de propósito — só
+ * isOwner/isSuperUser pode, nunca um colaborador via permissão granular.
+ */
+async function requireCampaignAdmin(adaptedRoute: RouteDTO, user: User) {
+  const campaign = await getCampaign.handle(adaptedRoute);
+  const isOwner = user.accountId === campaign.accountId;
+  const isSuperUser = user.id === SUPER_USER_ID;
+
+  if (!isOwner && !isSuperUser) {
+    throw HttpAdapter.unauthorized(
+      "Apenas o dono da campanha pode gerenciar colaboradores.",
+    );
+  }
+
+  return campaign;
+}
+
+/**
  * Guarda de permissão para endpoints `api.*.ts` consumidos via fetch+blob
  * (downloads/exportações) — nunca usar `redirect` aqui: o fetch do
  * frontend segue o redirect silenciosamente e entregaria o HTML da página
@@ -73,4 +94,9 @@ async function requireProjectPermissionApi(
   }
 }
 
-export { requireProjectPermission, requireProjectPermissionApi, resolveProjectPermissions };
+export {
+  requireProjectPermission,
+  requireProjectPermissionApi,
+  requireCampaignAdmin,
+  resolveProjectPermissions,
+};
