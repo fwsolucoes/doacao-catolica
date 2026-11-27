@@ -15,13 +15,65 @@ async function resolveProjectPermissions(adaptedRoute: RouteDTO, user: User) {
   const isOwner = user.accountId === campaign.accountId;
   const isSuperUser = user.id === SUPER_USER_ID;
 
-  const projectPermissions =
+  const permissions =
     isOwner || isSuperUser
-      ? [...PROJECT_ALL_PERMISSIONS]
-      : (await getProjectPermissions.handle(adaptedRoute, campaign.id))
-          .projectPermissions;
+      ? {
+          projectRole: { name: "Administrador" },
+          projectPermissions: [...PROJECT_ALL_PERMISSIONS] as string[],
+        }
+      : await getProjectPermissions.handle(adaptedRoute, campaign.id);
 
-  return { campaign, projectPermissions };
+  return {
+    campaign,
+    projectRole: permissions.projectRole,
+    projectPermissions: permissions.projectPermissions,
+  };
+}
+
+const DONOR_RELATIONSHIP_MANAGER_ROLE_NAME = "gestor de relacionamento com doadores";
+
+/**
+ * Bloqueia rotas inteiras para o perfil "Gestor de Relacionamento com
+ * Doadores" (ex.: Sorteios, Mensagens) — mesmo valor/normalização já usados
+ * em `src/client/layouts/campaignLayout/components/sidebar/index.tsx` para
+ * esconder o item de menu. Redireciona para o Dashboard da campanha.
+ */
+async function blockDonorRelationshipManagerAccess(
+  adaptedRoute: RouteDTO,
+  user: User,
+) {
+  const { campaign, projectRole } = await resolveProjectPermissions(
+    adaptedRoute,
+    user,
+  );
+
+  const isDonorRelationshipManager =
+    projectRole.name.trim().toLowerCase() === DONOR_RELATIONSHIP_MANAGER_ROLE_NAME;
+
+  if (isDonorRelationshipManager) {
+    throw redirect(`/campaign/${campaign.id}/home`);
+  }
+}
+
+/**
+ * Mesma checagem de `blockDonorRelationshipManagerAccess`, mas para
+ * endpoints `api.*.ts` consumidos via fetch+blob (downloads/exportações) —
+ * nunca usar `redirect` aqui pelo mesmo motivo de `requireProjectPermissionApi`.
+ */
+async function blockDonorRelationshipManagerAccessApi(
+  adaptedRoute: RouteDTO,
+  user: User,
+) {
+  const { projectRole } = await resolveProjectPermissions(adaptedRoute, user);
+
+  const isDonorRelationshipManager =
+    projectRole.name.trim().toLowerCase() === DONOR_RELATIONSHIP_MANAGER_ROLE_NAME;
+
+  if (isDonorRelationshipManager) {
+    throw HttpAdapter.unauthorized(
+      "Você não tem permissão para exportar este relatório.",
+    );
+  }
 }
 
 /**
@@ -99,4 +151,6 @@ export {
   requireProjectPermissionApi,
   requireCampaignAdmin,
   resolveProjectPermissions,
+  blockDonorRelationshipManagerAccess,
+  blockDonorRelationshipManagerAccessApi,
 };

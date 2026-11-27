@@ -7,6 +7,7 @@ import { ErrorHandlerAdapter } from "~/infra/adapters/errorHandlerAdapter";
 import { HttpAdapter } from "~/infra/adapters/httpAdapter";
 import { RouteAdapter } from "~/infra/adapters/routeAdapter";
 import { AuthService } from "~/infra/services/authService";
+import { resolveProjectPermissions } from "~/infra/services/requireProjectPermission";
 import { getPageUrl } from "~/lib/getPageUrl";
 import { disableRecurrence } from "../factories/disableRecurrence/disableRecurrenceFactory";
 import { enableRecurrence } from "../factories/enableRecurrence/enableRecurrenceFactory";
@@ -26,22 +27,42 @@ export async function loader(args: Route.LoaderArgs) {
 
   const tab = adaptedRoute.query.tab ?? "recorrentes";
 
-  const [summary, donors, oneTimeDonors] = await Promise.all([
+  const [summary, donors, oneTimeDonors, { projectPermissions }] = await Promise.all([
     getDonorsSummary.handle(adaptedRoute),
     listRecurringDonors.handle(adaptedRoute),
     tab === "pontuais" ? listOneTimeDonors.handle(adaptedRoute) : null,
+    resolveProjectPermissions(adaptedRoute, user),
   ]);
 
+  const canViewFinancial = projectPermissions.includes("VIEW_FINANCIAL_REPORTS");
+
   return {
-    summary,
-    donors,
-    oneTimeDonors,
+    summary: canViewFinancial
+      ? summary
+      : { ...summary, totalRecurringAmount: 0, averageDonationAmount: 0 },
+    donors: {
+      ...donors,
+      data: donors.data.map((donor) =>
+        canViewFinancial ? donor : { ...donor, amount: 0 },
+      ),
+    },
+    oneTimeDonors: oneTimeDonors
+      ? {
+          ...oneTimeDonors,
+          data: oneTimeDonors.data.map((donor) =>
+            canViewFinancial ? donor : { ...donor, amount: 0 },
+          ),
+        }
+      : oneTimeDonors,
     currentUrl: getPageUrl(args.request).toString(),
   };
 }
 
 export async function action(args: Route.ActionArgs) {
   const adaptedRoute = await RouteAdapter.adaptRoute(args);
+
+  const user = await AuthService.getAuthStorage(adaptedRoute);
+  if (!user) throw redirect("/sign-in");
 
   const { _action } = await DecodeRequestBodyAdapter.decode(
     adaptedRoute.request.clone(),

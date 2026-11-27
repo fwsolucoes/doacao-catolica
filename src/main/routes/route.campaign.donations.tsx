@@ -27,14 +27,45 @@ export async function loader(args: Route.LoaderArgs) {
     resolveProjectPermissions(adaptedRoute, user),
   ]);
 
+  const canViewFinancial = projectPermissions.includes("VIEW_FINANCIAL_REPORTS");
+
   return {
-    metrics,
-    payments,
+    metrics: canViewFinancial
+      ? metrics
+      : {
+          ...metrics,
+          released: "",
+          releasedAmount: 0,
+          receivedOnline: "",
+          receivedOffline: "",
+          pending: "",
+          awaitingRelease: "",
+          overdue: "",
+          canceled: "",
+          appliedFees: "",
+        },
+    payments: {
+      ...payments,
+      data: payments.data.map((payment) =>
+        canViewFinancial ? payment : { ...payment, amount: "", rawAmount: 0 },
+      ),
+    },
     donors,
-    summary,
+    summary: canViewFinancial
+      ? summary
+      : {
+          ...summary,
+          averageTicketPeriod: "",
+          averageTicketPreviousMonth: "",
+          variationPercentage: null,
+          oneTimeDonationsAmount: "",
+          recurringDonationsAmount: "",
+          subscriptionsActiveAmount: "",
+          subscriptionsCreatedInPeriodActiveAmount: "",
+        },
     paymentMethods,
     campaigns: [] as Array<{ id: string; name: string }>,
-    canViewFinancial: projectPermissions.includes("VIEW_FINANCIAL_REPORTS"),
+    canViewFinancial,
     canExportFinancial: projectPermissions.includes("EXPORT_FINANCIAL_REPORTS"),
   };
 }

@@ -7,6 +7,7 @@ import { ErrorHandlerAdapter } from "~/infra/adapters/errorHandlerAdapter";
 import { HttpAdapter } from "~/infra/adapters/httpAdapter";
 import { RouteAdapter } from "~/infra/adapters/routeAdapter";
 import { AuthService } from "~/infra/services/authService";
+import { blockDonorRelationshipManagerAccess } from "~/infra/services/requireProjectPermission";
 import { createNotificationSetting } from "../factories/notificationSetting/createNotificationSettingFactory";
 import { listNotificationSettings } from "../factories/notificationSetting/listNotificationSettingsFactory";
 import { deleteNotificationSetting } from "../factories/notificationSetting/deleteNotificationSettingFactory";
@@ -18,6 +19,7 @@ export async function loader(args: Route.LoaderArgs) {
   const adaptedRoute = await RouteAdapter.adaptRoute(args);
   const user = await AuthService.getAuthStorage(adaptedRoute);
   if (!user) throw redirect("/sign-in");
+  await blockDonorRelationshipManagerAccess(adaptedRoute, user);
 
   const notificationSettings =
     await listNotificationSettings.handle(adaptedRoute);
@@ -29,6 +31,7 @@ export async function action(args: Route.ActionArgs) {
   const adaptedRoute = await RouteAdapter.adaptRoute(args);
   const user = await AuthService.getAuthStorage(adaptedRoute);
   if (!user) throw redirect("/sign-in");
+  await blockDonorRelationshipManagerAccess(adaptedRoute, user);
 
   const _action = await DecodeActionAdapter.decode(adaptedRoute.request);
 

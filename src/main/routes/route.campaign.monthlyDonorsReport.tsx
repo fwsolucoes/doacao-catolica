@@ -22,9 +22,22 @@ export async function loader(args: Route.LoaderArgs) {
     resolveProjectPermissions(adaptedRoute, user),
   ]);
 
+  const canViewFinancial = projectPermissions.includes("VIEW_FINANCIAL_REPORTS");
+
   return {
-    monthlyDonors,
-    canViewFinancial: projectPermissions.includes("VIEW_FINANCIAL_REPORTS"),
+    monthlyDonors: canViewFinancial
+      ? monthlyDonors
+      : {
+          ...monthlyDonors,
+          donors: monthlyDonors.donors.map((donor) => ({
+            ...donor,
+            monthlyAmounts: Object.fromEntries(
+              Object.keys(donor.monthlyAmounts).map((month) => [month, ""]),
+            ),
+            totalAmount: "",
+          })),
+        },
+    canViewFinancial,
     canExportFinancial: projectPermissions.includes("EXPORT_FINANCIAL_REPORTS"),
   };
 }
