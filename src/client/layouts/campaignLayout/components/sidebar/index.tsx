@@ -108,7 +108,10 @@ function AppSidebar() {
     ...section,
     items: section.items
       .filter((item) => {
-        if (isDonorRelationshipManager && (item.label === "Sorteios" || item.label === "Mensagens")) {
+        if (
+          isDonorRelationshipManager &&
+          (item.label === "Sorteios" || item.label === "Mensagens" || item.label === "Financeiro")
+        ) {
           return false;
         }
         return true;
