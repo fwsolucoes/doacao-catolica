@@ -25,7 +25,7 @@ function DonorsChart({ report }: { report: DonorHealthReport }) {
     ],
   };
 
-  const description = `Doadores no mês × doadores fiéis nos últimos ${report.loyaltyWindowInWords}.`;
+  const description = `Doadores no mês × doadores fiéis nos últimos ${report.lapseMonthsInWords}.`;
 
   return (
     <ChartCard
