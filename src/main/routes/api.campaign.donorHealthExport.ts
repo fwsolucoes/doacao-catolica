@@ -27,7 +27,6 @@ export async function loader(args: Route.LoaderArgs) {
     `${environmentVariables.API_URL_WEBWORKER}/accounts/${campaign.accountId}/reports/donor-health/pdf${searchParams.toExternal(
       ["page", "pageLimit"],
     )}`,
-    { headers: { "X-Reports-Token": environmentVariables.REPORTS_API_TOKEN } },
   );
 
   return new Response(response.body, {
