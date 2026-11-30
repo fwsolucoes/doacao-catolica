@@ -4,6 +4,7 @@ import { ErrorBoundaryPage } from "~/client/pages/errorBoundary";
 import { RaffleTicketsPage } from "~/client/pages/raffleTickets";
 import { RouteAdapter } from "~/infra/adapters/routeAdapter";
 import { AuthService } from "~/infra/services/authService";
+import { blockDonorRelationshipManagerAccess } from "~/infra/services/requireProjectPermission";
 import { listRaffleTickets } from "../factories/raffle/listRaffleTicketsFactory";
 
 export async function loader(args: Route.LoaderArgs) {
@@ -11,6 +12,7 @@ export async function loader(args: Route.LoaderArgs) {
 
   const user = await AuthService.getAuthStorage(adaptedRoute);
   if (!user) throw redirect("/sign-in");
+  await blockDonorRelationshipManagerAccess(adaptedRoute, user);
 
   return await listRaffleTickets.handle(adaptedRoute);
 }

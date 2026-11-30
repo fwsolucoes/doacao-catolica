@@ -2,6 +2,7 @@ import type { Route } from "+/api.campaign.raffleTicketsExport";
 import { redirect } from "react-router";
 import { RouteAdapter } from "~/infra/adapters/routeAdapter";
 import { AuthService } from "~/infra/services/authService";
+import { blockDonorRelationshipManagerAccessApi } from "~/infra/services/requireProjectPermission";
 import { environmentVariables } from "~/main/config/environmentVariables";
 
 export async function loader(args: Route.LoaderArgs) {
@@ -9,6 +10,7 @@ export async function loader(args: Route.LoaderArgs) {
 
   const user = await AuthService.getAuthStorage(adaptedRoute);
   if (!user) throw redirect("/sign-in");
+  await blockDonorRelationshipManagerAccessApi(adaptedRoute, user);
 
   const { raffleId } = adaptedRoute.params;
   const { search, status, customer_reference } = adaptedRoute.query;

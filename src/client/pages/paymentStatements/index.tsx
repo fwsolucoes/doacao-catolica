@@ -35,7 +35,7 @@ function formatPeriodRange(startDate: string | null, endDate: string | null): st
 }
 
 function DonationsPage() {
-  const { metrics, summary } = useLoaderData<DonationsLoader>();
+  const { metrics, summary, canViewFinancial, canExportFinancial } = useLoaderData<DonationsLoader>();
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
   const openFilterDrawer = useCallback(() => setFilterDrawerOpen(true), []);
 
@@ -60,32 +60,36 @@ function DonationsPage() {
       : (PERIOD_OPTIONS.find((o) => o.value === period)?.label ?? "Mês atual");
 
   const metricCards: MetricCardProps[] = [
-    {
-      label: "Total recebido",
-      value: metrics.released,
-      subtitle: "doações confirmadas",
-      icon: DollarSign,
-      iconBg: "bg-[rgba(var(--spotlight-success),0.1)]",
-      iconColor: "text-[rgb(var(--spotlight-success))]",
-      breakdown: [
-        { icon: Globe, label: "Online", value: metrics.receivedOnline },
-        { icon: Banknote, label: "Offline", value: metrics.receivedOffline },
-      ],
-    },
-    {
-      label: "Ticket médio",
-      value: summary.averageTicketPeriod,
-      subtitle: summary.variationPercentage
-        ? `${summary.variationPercentage} vs. mês anterior`
-        : "vs. mês anterior",
-      icon: TrendingUp,
-      iconBg: "bg-[rgba(var(--spotlight-info),0.1)]",
-      iconColor: "text-[rgb(var(--spotlight-info))]",
-      breakdown: [
-        { icon: Zap, label: "Doações únicas", value: summary.oneTimeDonationsAmount },
-        { icon: RefreshCw, label: "Recorrentes", value: summary.recurringDonationsAmount },
-      ],
-    },
+    ...(canViewFinancial
+      ? [
+          {
+            label: "Total recebido",
+            value: metrics.released,
+            subtitle: "doações confirmadas",
+            icon: DollarSign,
+            iconBg: "bg-[rgba(var(--spotlight-success),0.1)]",
+            iconColor: "text-[rgb(var(--spotlight-success))]",
+            breakdown: [
+              { icon: Globe, label: "Online", value: metrics.receivedOnline },
+              { icon: Banknote, label: "Offline", value: metrics.receivedOffline },
+            ],
+          },
+          {
+            label: "Ticket médio",
+            value: summary.averageTicketPeriod,
+            subtitle: summary.variationPercentage
+              ? `${summary.variationPercentage} vs. mês anterior`
+              : "vs. mês anterior",
+            icon: TrendingUp,
+            iconBg: "bg-[rgba(var(--spotlight-info),0.1)]",
+            iconColor: "text-[rgb(var(--spotlight-info))]",
+            breakdown: [
+              { icon: Zap, label: "Doações únicas", value: summary.oneTimeDonationsAmount },
+              { icon: RefreshCw, label: "Recorrentes", value: summary.recurringDonationsAmount },
+            ],
+          },
+        ]
+      : []),
     {
       label: "Doadores",
       value: summary.subscriptionsActiveCount,
@@ -93,28 +97,34 @@ function DonationsPage() {
       icon: Users,
       iconBg: "bg-[rgba(var(--spotlight-primary),0.1)]",
       iconColor: "text-[rgb(var(--spotlight-primary))]",
-      breakdown: [
-        { icon: UserCheck, label: "Assinaturas ativas", value: summary.subscriptionsActiveAmount },
-        { icon: UserPlus, label: "Novas no período", value: summary.subscriptionsCreatedInPeriodActiveAmount },
-      ],
+      breakdown: canViewFinancial
+        ? [
+            { icon: UserCheck, label: "Assinaturas ativas", value: summary.subscriptionsActiveAmount },
+            { icon: UserPlus, label: "Novas no período", value: summary.subscriptionsCreatedInPeriodActiveAmount },
+          ]
+        : [],
     },
-    {
-      label: "Pendências",
-      value: metrics.pending,
-      subtitle: "exigem atenção",
-      icon: AlertTriangle,
-      iconBg: "bg-[rgba(var(--spotlight-warning),0.1)]",
-      iconColor: "text-[rgb(var(--spotlight-warning))]",
-      breakdown: [
-        {
-          icon: Hourglass,
-          label: "Aguardando pgto",
-          value: metrics.awaitingRelease,
-        },
-        { icon: TriangleAlert, label: "Em atraso", value: metrics.overdue },
-        { icon: XCircle, label: "Cancelados", value: metrics.canceled },
-      ],
-    },
+    ...(canViewFinancial
+      ? [
+          {
+            label: "Pendências",
+            value: metrics.pending,
+            subtitle: "exigem atenção",
+            icon: AlertTriangle,
+            iconBg: "bg-[rgba(var(--spotlight-warning),0.1)]",
+            iconColor: "text-[rgb(var(--spotlight-warning))]",
+            breakdown: [
+              {
+                icon: Hourglass,
+                label: "Aguardando pgto",
+                value: metrics.awaitingRelease,
+              },
+              { icon: TriangleAlert, label: "Em atraso", value: metrics.overdue },
+              { icon: XCircle, label: "Cancelados", value: metrics.canceled },
+            ],
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -131,10 +141,12 @@ function DonationsPage() {
         </div>
         <div className="flex items-center gap-3">
           <PeriodSelect onCustomSelect={openFilterDrawer} />
-          <Button variant="outline" className="text-foreground" onClick={downloadReport}>
-            <Download size={16} />
-            Exportar
-          </Button>
+          {canExportFinancial && (
+            <Button variant="outline" className="text-foreground" onClick={downloadReport}>
+              <Download size={16} />
+              Exportar
+            </Button>
+          )}
         </div>
       </div>
 

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useFetcher, useParams } from "react-router";
+import { useCampaignLayout } from "~/client/hooks/useCampaignLayout";
 import type { DonorsLoader } from "~/client/types/donorsLoader";
 import { Avatar, AvatarFallback } from "~/client/components/ui/avatar";
 import { Button } from "~/client/components/ui/button";
@@ -47,6 +48,8 @@ function OneTimeDonorRow({
   const { campaignId } = useParams<{ campaignId: string }>();
   const { environmentVariables, user } = useRoot();
   const whatsAppHref = buildWhatsAppHref(donor.phone);
+  const { isPermissionGranted } = useCampaignLayout();
+  const canViewFinancial = isPermissionGranted("VIEW_FINANCIAL_REPORTS");
   const donationsHref = `/campaign/${campaignId}/donations?customer_reference=${donor.customerReference}&start_date=1980-01-01&end_date=2099-12-31&period=custom`;
   const contactFetcher = useFetcher<{ contactId: string }>();
   const prevFetcherState = useRef<string>("idle");
@@ -108,9 +111,11 @@ function OneTimeDonorRow({
       </Table.Cell>
       <Table.Cell>
         <div className="flex flex-col">
-          <span className="text-sm font-semibold text-foreground">
-            {formatCurrency(String(donor.amount))}
-          </span>
+          {canViewFinancial && (
+            <span className="text-sm font-semibold text-foreground">
+              {formatCurrency(String(donor.amount))}
+            </span>
+          )}
           <span className="text-xs text-muted-foreground">
             {formatApiDate(donor.lastDonationAt)}
           </span>

@@ -56,13 +56,42 @@ export async function loader(args: Route.LoaderArgs) {
     getAccountWhatsappSettings.handle(adaptedRoute),
   ]);
 
+  const canViewFinancial = permissions.projectPermissions.includes(
+    "VIEW_FINANCIAL_METRICS",
+  );
+
   return {
-    campaign,
-    overview,
+    campaign: {
+      ...campaign,
+      totalGoal: canViewFinancial ? campaign.totalGoal : null,
+    },
+    overview: canViewFinancial
+      ? overview
+      : {
+          ...overview,
+          totalRaised: 0,
+          monthRaised: 0,
+          previousMonthRaised: 0,
+          growthPercentage: null,
+          monthlyGoal: null,
+          totalGoal: null,
+          totalGoalProgressPercentage: null,
+          monthlyGoalProgressPercentage: null,
+          totalGoalRemaining: null,
+          monthlyGoalRemaining: null,
+          averageTicketMonth: 0,
+          averageTicketPreviousMonth: 0,
+          averageTicketVariationPercentage: null,
+          oneTimeCustomers: 0,
+          recurringCustomers: 0,
+        },
     ...permissions,
+    isCampaignAdmin: isOwner || isSuperUser,
     isMonthlyType,
-    bannerTotalReceived: metrics?.released ?? null,
-    bannerTotalReceivedRaw: metrics?.releasedAmount ?? null,
+    bannerTotalReceived: canViewFinancial ? (metrics?.released ?? null) : null,
+    bannerTotalReceivedRaw: canViewFinancial
+      ? (metrics?.releasedAmount ?? null)
+      : null,
     whatsappSettings,
   };
 }

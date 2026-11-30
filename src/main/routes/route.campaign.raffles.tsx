@@ -7,6 +7,7 @@ import { ErrorHandlerAdapter } from "~/infra/adapters/errorHandlerAdapter";
 import { HttpAdapter } from "~/infra/adapters/httpAdapter";
 import { RouteAdapter } from "~/infra/adapters/routeAdapter";
 import { AuthService } from "~/infra/services/authService";
+import { blockDonorRelationshipManagerAccess } from "~/infra/services/requireProjectPermission";
 import { createRaffle } from "../factories/raffle/createRaffleFactory";
 import { listRaffles } from "../factories/raffle/listRafflesFactory";
 import { updateRaffle } from "../factories/raffle/updateRaffleFactory";
@@ -16,6 +17,7 @@ export async function loader(args: Route.LoaderArgs) {
 
   const user = await AuthService.getAuthStorage(adaptedRoute);
   if (!user) throw redirect("/sign-in");
+  await blockDonorRelationshipManagerAccess(adaptedRoute, user);
 
   const raffles = await listRaffles.handle(adaptedRoute);
   return { raffles };
@@ -26,6 +28,7 @@ export async function action(args: Route.ActionArgs) {
 
   const user = await AuthService.getAuthStorage(adaptedRoute);
   if (!user) throw redirect("/sign-in");
+  await blockDonorRelationshipManagerAccess(adaptedRoute, user);
 
   const _action = await DecodeActionAdapter.decode(adaptedRoute.request);
 

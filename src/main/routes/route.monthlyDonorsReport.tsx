@@ -32,7 +32,7 @@ export async function loader(args: Route.LoaderArgs) {
     label: campaign.name,
   }));
 
-  return { monthlyDonors, campaigns };
+  return { monthlyDonors, campaigns, canViewFinancial: true, canExportFinancial: true };
 }
 
 export function ErrorBoundary() {

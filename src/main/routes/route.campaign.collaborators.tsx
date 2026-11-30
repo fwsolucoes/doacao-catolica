@@ -7,6 +7,7 @@ import { ErrorHandlerAdapter } from "~/infra/adapters/errorHandlerAdapter";
 import { HttpAdapter } from "~/infra/adapters/httpAdapter";
 import { RouteAdapter } from "~/infra/adapters/routeAdapter";
 import { AuthService } from "~/infra/services/authService";
+import { requireCampaignAdmin } from "~/infra/services/requireProjectPermission";
 import { listCollaborators } from "../factories/collaborators/listCollaboratorsFactory";
 import { cancelInviteCollaborator } from "../factories/inviteCollaborator/cancelInviteCollaboratorFactory";
 import { createInviteCollaborator } from "../factories/inviteCollaborator/createInviteCollaboratorFactory";
@@ -39,6 +40,8 @@ export async function action(args: Route.ActionArgs) {
   const _action = await DecodeActionAdapter.decode(adaptedRoute.request);
 
   try {
+    await requireCampaignAdmin(adaptedRoute, user);
+
     switch (_action) {
       case "createInviteCollaborator":
         return await createInviteCollaborator.handle(adaptedRoute);

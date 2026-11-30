@@ -1,6 +1,7 @@
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useLoaderData } from "react-router";
+import { useCampaignLayout } from "~/client/hooks/useCampaignLayout";
 import { Avatar, AvatarFallback } from "~/client/components/ui/avatar";
 import { Badge } from "~/client/components/ui/badge";
 import { Button } from "~/client/components/ui/button";
@@ -23,6 +24,7 @@ function ActiveCollaboratorsTable() {
     useState<ActiveCollaborator | null>(null);
   const [removeAccessTarget, setRemoveAccessTarget] =
     useState<ActiveCollaborator | null>(null);
+  const { isCampaignAdmin } = useCampaignLayout();
 
   const rolesById = buildRolesById(projectRoles);
 
@@ -76,32 +78,34 @@ function ActiveCollaboratorsTable() {
                 </Badge>
               </Table.Cell>
               <Table.Cell className="text-right">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-9 text-muted-foreground"
-                    >
-                      <MoreHorizontal size={18} />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-48">
-                    <DropdownMenuItem
-                      onSelect={() => setChangeRoleTarget(collaborator)}
-                    >
-                      <Pencil size={16} />
-                      Alterar função
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      variant="destructive"
-                      onSelect={() => setRemoveAccessTarget(collaborator)}
-                    >
-                      <Trash2 size={16} />
-                      Remover acesso
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                {isCampaignAdmin && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-9 text-muted-foreground"
+                      >
+                        <MoreHorizontal size={18} />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-48">
+                      <DropdownMenuItem
+                        onSelect={() => setChangeRoleTarget(collaborator)}
+                      >
+                        <Pencil size={16} />
+                        Alterar função
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        variant="destructive"
+                        onSelect={() => setRemoveAccessTarget(collaborator)}
+                      >
+                        <Trash2 size={16} />
+                        Remover acesso
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
               </Table.Cell>
             </Table.Row>
           ))}

@@ -4,6 +4,8 @@ import type { DonationsLoader } from "~/client/types/paymentStatementsLoader";
 // Substituir por chamada real quando o endpoint de doações agregadas existir
 // (loader → controller → gateway, sem depender de campaignId).
 const allDonationsMock: DonationsLoader = {
+  canViewFinancial: true,
+  canExportFinancial: true,
   metrics: {
     receivedOnline: "R$ 38.420,00",
     released: "R$ 52.180,00",

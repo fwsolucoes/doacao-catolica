@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useFetcher, useParams } from "react-router";
+import { useCampaignLayout } from "~/client/hooks/useCampaignLayout";
 import type { DonorsLoader } from "~/client/types/donorsLoader";
 import { Avatar, AvatarFallback } from "~/client/components/ui/avatar";
 import { Badge } from "~/client/components/ui/badge";
@@ -223,6 +224,9 @@ function RecurringDonorRow({
   currentUrl,
   setDialog,
 }: RecurringDonorRowProps) {
+  const { isPermissionGranted } = useCampaignLayout();
+  const canViewFinancial = isPermissionGranted("VIEW_FINANCIAL_REPORTS");
+
   return (
     <Table.Row>
       <Table.Cell>
@@ -268,16 +272,18 @@ function RecurringDonorRow({
           )}
         </div>
       </Table.Cell>
-      <Table.Cell>
-        <div className="flex flex-col">
-          <span className="text-sm font-semibold text-foreground">
-            {formatCurrency(String(donor.amount))}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            todo dia {donor.payDay}
-          </span>
-        </div>
-      </Table.Cell>
+      {canViewFinancial && (
+        <Table.Cell>
+          <div className="flex flex-col">
+            <span className="text-sm font-semibold text-foreground">
+              {formatCurrency(String(donor.amount))}
+            </span>
+            <span className="text-xs text-muted-foreground">
+              todo dia {donor.payDay}
+            </span>
+          </div>
+        </Table.Cell>
+      )}
       <Table.Cell>
         {(() => {
           const badge = PAYMENT_METHOD_BADGE[donor.paymentMethod];
@@ -344,6 +350,9 @@ function RecurringDonorsTable({
   searchValue,
   setDialog,
 }: RecurringDonorsTableProps) {
+  const { isPermissionGranted } = useCampaignLayout();
+  const canViewFinancial = isPermissionGranted("VIEW_FINANCIAL_REPORTS");
+
   return (
     <>
       <Table.Root className="[&_th]:px-2 [&_td]:px-2">
@@ -355,7 +364,7 @@ function RecurringDonorsTable({
             <Table.Head>Última doação</Table.Head>
             <Table.Head>Status</Table.Head>
             <Table.Head className="text-center">Notif.</Table.Head>
-            <Table.Head>Recorrência</Table.Head>
+            {canViewFinancial && <Table.Head>Recorrência</Table.Head>}
             <Table.Head>Pagamento</Table.Head>
             <Table.Head>Cadastro</Table.Head>
             <Table.Head className="text-right">Ações</Table.Head>

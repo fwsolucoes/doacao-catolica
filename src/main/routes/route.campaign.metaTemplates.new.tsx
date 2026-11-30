@@ -1,5 +1,6 @@
 import { redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { AuthService } from "~/infra/services/authService";
+import { blockDonorRelationshipManagerAccess } from "~/infra/services/requireProjectPermission";
 import { RouteAdapter } from "~/infra/adapters/routeAdapter";
 import { ErrorHandlerAdapter } from "~/infra/adapters/errorHandlerAdapter";
 import { createWhatsappTemplate } from "../factories/whatsappTemplates/createWhatsappTemplateFactory";
@@ -9,6 +10,7 @@ export async function loader(args: LoaderFunctionArgs) {
   const adaptedRoute = await RouteAdapter.adaptRoute(args);
   const user = await AuthService.getAuthStorage(adaptedRoute);
   if (!user) throw redirect("/sign-in");
+  await blockDonorRelationshipManagerAccess(adaptedRoute, user);
   return {};
 }
 

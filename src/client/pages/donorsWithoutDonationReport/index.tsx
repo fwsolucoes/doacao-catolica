@@ -17,6 +17,8 @@ import {
   useParams,
 } from "react-router";
 import { toast } from "sonner";
+import { Can } from "~/client/components/can";
+import { useCampaignLayout } from "~/client/hooks/useCampaignLayout";
 import { WhatsAppIcon } from "~/client/components/ui/whatsapp-icon";
 import { Badge } from "~/client/components/ui/badge";
 import { Button } from "~/client/components/ui/button";
@@ -57,6 +59,8 @@ function DonorsWithoutDonationReportPage() {
   const { registrationsWithoutDonations } =
     useLoaderData<DonorsWithoutDonationReportLoader>();
   const { summary, registrations, meta, period } = registrationsWithoutDonations;
+  const { isPermissionGranted } = useCampaignLayout();
+  const canViewFinancial = isPermissionGranted("VIEW_FINANCIAL_REPORTS");
   const navigate = useNavigate();
   const location = useLocation();
   const { campaignId } = useParams<{ campaignId: string }>();
@@ -128,19 +132,21 @@ function DonorsWithoutDonationReportPage() {
             nenhuma doação.
           </p>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={handleExport}
-          disabled={isExporting}
-        >
-          {isExporting ? (
-            <Loader2 size={16} className="animate-spin" />
-          ) : (
-            <Download size={16} />
-          )}
-          {isExporting ? "Exportando..." : "Exportar XLS"}
-        </Button>
+        <Can permission="EXPORT_FINANCIAL_REPORTS">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleExport}
+            disabled={isExporting}
+          >
+            {isExporting ? (
+              <Loader2 size={16} className="animate-spin" />
+            ) : (
+              <Download size={16} />
+            )}
+            {isExporting ? "Exportando..." : "Exportar XLS"}
+          </Button>
+        </Can>
       </div>
 
       <Card.Root className="p-6">
@@ -207,24 +213,26 @@ function DonorsWithoutDonationReportPage() {
           </div>
         </Card.Root>
 
-        <Card.Root className="p-6">
-          <div className="flex items-start gap-4">
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[rgba(var(--spotlight-success),0.18)] text-[rgb(var(--spotlight-success))]">
-              <CircleDollarSign size={24} />
+        <Can permission="VIEW_FINANCIAL_REPORTS">
+          <Card.Root className="p-6">
+            <div className="flex items-start gap-4">
+              <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[rgba(var(--spotlight-success),0.18)] text-[rgb(var(--spotlight-success))]">
+                <CircleDollarSign size={24} />
+              </div>
+              <div className="flex flex-col gap-1">
+                <p className="text-sm text-muted-foreground">
+                  Potencial mensal
+                </p>
+                <p className="text-xl font-semibold tracking-tight text-(--text-heading)">
+                  {summary.monthlyPotentialAmount}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Valores recorrentes escolhidos
+                </p>
+              </div>
             </div>
-            <div className="flex flex-col gap-1">
-              <p className="text-sm text-muted-foreground">
-                Potencial mensal
-              </p>
-              <p className="text-xl font-semibold tracking-tight text-(--text-heading)">
-                {summary.monthlyPotentialAmount}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Valores recorrentes escolhidos
-              </p>
-            </div>
-          </div>
-        </Card.Root>
+          </Card.Root>
+        </Can>
       </div>
 
       <Card.Root className="gap-0 overflow-hidden p-0">
@@ -250,9 +258,11 @@ function DonorsWithoutDonationReportPage() {
                 <Table.Head>CPF/CNPJ</Table.Head>
                 <Table.Head>Telefone</Table.Head>
                 <Table.Head>E-mail</Table.Head>
-                <Table.Head className="text-right">
-                  Valor escolhido
-                </Table.Head>
+                {canViewFinancial && (
+                  <Table.Head className="text-right">
+                    Valor escolhido
+                  </Table.Head>
+                )}
                 <Table.Head>Forma de pagamento</Table.Head>
                 <Table.Head>Tipo</Table.Head>
                 <Table.Head>Data de cadastro</Table.Head>
@@ -298,9 +308,11 @@ function DonorsWithoutDonationReportPage() {
                     <Table.Cell className="text-muted-foreground">
                       {registration.email}
                     </Table.Cell>
-                    <Table.Cell className="text-right font-semibold">
-                      {registration.chosenAmount}
-                    </Table.Cell>
+                    {canViewFinancial && (
+                      <Table.Cell className="text-right font-semibold">
+                        {registration.chosenAmount}
+                      </Table.Cell>
+                    )}
                     <Table.Cell>
                       <Badge
                         variant={

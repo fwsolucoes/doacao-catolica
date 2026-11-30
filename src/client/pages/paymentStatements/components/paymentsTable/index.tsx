@@ -183,7 +183,7 @@ function PaymentsTable({
   onFilterDrawerOpenChange,
 }: PaymentsTableProps) {
   const { campaignId } = useParams<{ campaignId: string }>();
-  const { payments, donors, campaigns } = useLoaderData<DonationsLoader>();
+  const { payments, donors, campaigns, canViewFinancial } = useLoaderData<DonationsLoader>();
   const [selectedPayment, setSelectedPayment] = useState<
     DonationsLoader["payments"]["data"][number] | null
   >(null);
@@ -266,7 +266,7 @@ function PaymentsTable({
               <Table.Head>Doador</Table.Head>
               {!campaignId && <Table.Head>Campanha</Table.Head>}
               <Table.Head>Tipo</Table.Head>
-              <Table.Head>Valor</Table.Head>
+              {canViewFinancial && <Table.Head>Valor</Table.Head>}
               <Table.Head>Status</Table.Head>
               <Table.Head className="text-center">Notificado por</Table.Head>
               <Table.Head>Método</Table.Head>
@@ -308,9 +308,11 @@ function PaymentsTable({
                     {payment.origin}
                   </Badge>
                 </Table.Cell>
-                <Table.Cell className="text-secondary-foreground font-semibold">
-                  {payment.amount}
-                </Table.Cell>
+                {canViewFinancial && (
+                  <Table.Cell className="text-secondary-foreground font-semibold">
+                    {payment.amount}
+                  </Table.Cell>
+                )}
                 <Table.Cell>
                   <div className="flex items-center gap-1.5">
                     <Badge variant={STATUS_BADGE[payment.status] ?? "neutral"}>

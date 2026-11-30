@@ -1,10 +1,12 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
+import { useCampaignLayout } from "~/client/hooks/useCampaignLayout";
 import { Button } from "~/client/components/ui/button";
 import { AddCollaboratorModal } from "./addCollaboratorModal";
 
 function CollaboratorsHeader() {
   const [addOpen, setAddOpen] = useState(false);
+  const { isCampaignAdmin } = useCampaignLayout();
 
   return (
     <>
@@ -18,13 +20,17 @@ function CollaboratorsHeader() {
           </p>
         </div>
 
-        <Button className="gap-2" onClick={() => setAddOpen(true)}>
-          <Plus size={16} />
-          Adicionar colaborador
-        </Button>
+        {isCampaignAdmin && (
+          <Button className="gap-2" onClick={() => setAddOpen(true)}>
+            <Plus size={16} />
+            Adicionar colaborador
+          </Button>
+        )}
       </div>
 
-      <AddCollaboratorModal open={addOpen} onClose={() => setAddOpen(false)} />
+      {isCampaignAdmin && (
+        <AddCollaboratorModal open={addOpen} onClose={() => setAddOpen(false)} />
+      )}
     </>
   );
 }

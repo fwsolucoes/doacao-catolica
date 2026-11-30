@@ -26,7 +26,7 @@ export async function loader(args: Route.LoaderArgs) {
     listCampaignSelect.handle(adaptedRoute),
   ]);
 
-  return { defaultingDonors, months, campaigns };
+  return { defaultingDonors, months, campaigns, canViewFinancial: true, canExportFinancial: true };
 }
 
 export function ErrorBoundary() {
