@@ -24,7 +24,7 @@ export async function loader(args: Route.LoaderArgs) {
   });
 
   const response = await fetch(
-    `${environmentVariables.API_URL_WEBWORKER}/accounts/${campaign.accountId}/reports/donor-health/pdf${searchParams.toExternal(
+    `${environmentVariables.API_URL_WEBWORKER}/accounts/${campaign.id}/reports/donor-health/pdf${searchParams.toExternal(
       ["page", "pageLimit"],
     )}`,
   );

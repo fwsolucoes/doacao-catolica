@@ -13,10 +13,10 @@ export async function loader(args: Route.LoaderArgs) {
   const user = await AuthService.getAuthStorage(adaptedRoute);
   if (!user) throw redirect("/sign-in");
 
+  // getCampaign roda com o token do usuário e garante o acesso à campanha
+  // antes de consultar o relatório (o webworker não autentica a chamada)
   const campaign = await getCampaign.handle(adaptedRoute);
-  const donorHealth = await getDonorHealth.handle(adaptedRoute, {
-    accountId: campaign.accountId,
-  });
+  const donorHealth = await getDonorHealth.handle(adaptedRoute);
 
   return { campaignName: campaign.name, donorHealth };
 }

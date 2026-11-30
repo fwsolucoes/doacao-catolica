@@ -8,10 +8,10 @@ import { externalDonorHealthSchema } from "../schemas/external/donorHealth";
 
 class DonorHealthGateway implements DonorHealthGatewayDTO {
   async getDonorHealth(
-    accountId: number,
+    accountReference: string,
     searchParams: DonorHealthSearchParams,
   ): Promise<DonorHealth> {
-    let url = `/accounts/${accountId}/reports/donor-health`;
+    let url = `/accounts/${accountReference}/reports/donor-health`;
     url += searchParams.toExternal(["page", "pageLimit"]);
 
     const apiResponse = await webworkerApi.get(url);
