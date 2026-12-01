@@ -59,6 +59,8 @@ export async function loader(args: Route.LoaderArgs) {
   const canViewFinancial = permissions.projectPermissions.includes(
     "VIEW_FINANCIAL_METRICS",
   );
+  const isAdministrator =
+    permissions.projectRole.name.trim().toLowerCase() === "administrador";
 
   return {
     campaign: {
@@ -86,7 +88,7 @@ export async function loader(args: Route.LoaderArgs) {
           recurringCustomers: 0,
         },
     ...permissions,
-    isCampaignAdmin: isOwner || isSuperUser,
+    isCampaignAdmin: isOwner || isSuperUser || isAdministrator,
     isMonthlyType,
     bannerTotalReceived: canViewFinancial ? (metrics?.released ?? null) : null,
     bannerTotalReceivedRaw: canViewFinancial

@@ -100,21 +100,30 @@ async function requireProjectPermission(
   return campaign;
 }
 
+const ADMINISTRATOR_ROLE_NAME = "administrador";
+
 /**
- * Guarda para actions restritas a dono da campanha/superusuário (ex.:
+ * Guarda para actions restritas a quem administra a campanha (ex.:
  * gerenciar colaboradores — convidar, trocar função, remover acesso).
- * Não depende de `projectPermissions`: nenhuma chave em
- * PROJECT_ALL_PERMISSIONS cobre esse caso hoje, de propósito — só
- * isOwner/isSuperUser pode, nunca um colaborador via permissão granular.
+ * Dono/superusuário sempre passam (role sintético "Administrador" via
+ * `resolveProjectPermissions`); um colaborador só passa se o project role
+ * atribuído a ele pelo dono for literalmente "Administrador" — nunca por
+ * permissão granular (não há chave em PROJECT_ALL_PERMISSIONS pra isso,
+ * de propósito) nem por autopromoção via "Alterar função", que também
+ * passa por esta mesma guarda.
  */
 async function requireCampaignAdmin(adaptedRoute: RouteDTO, user: User) {
-  const campaign = await getCampaign.handle(adaptedRoute);
-  const isOwner = user.accountId === campaign.accountId;
-  const isSuperUser = user.id === SUPER_USER_ID;
+  const { campaign, projectRole } = await resolveProjectPermissions(
+    adaptedRoute,
+    user,
+  );
 
-  if (!isOwner && !isSuperUser) {
+  const isAdministrator =
+    projectRole.name.trim().toLowerCase() === ADMINISTRATOR_ROLE_NAME;
+
+  if (!isAdministrator) {
     throw HttpAdapter.unauthorized(
-      "Apenas o dono da campanha pode gerenciar colaboradores.",
+      "Apenas administradores podem gerenciar colaboradores.",
     );
   }
 
