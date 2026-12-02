@@ -1,10 +1,9 @@
 import { Bar } from "react-chartjs-2";
-import { ChevronDown } from "lucide-react";
 import { useLoaderData } from "react-router";
 import { Card } from "~/client/components/ui/card";
-import { Button } from "~/client/components/ui/button";
 import type { CampaignHomeLoader } from "~/client/types/campaignHomeLoader";
 import { BASE_CHART_OPTIONS } from "./chart-setup";
+import { MonthSelect } from "./month-select";
 
 function DonationEvolutionCard() {
   const { evolution } = useLoaderData<CampaignHomeLoader>();
@@ -93,9 +92,7 @@ function DonationEvolutionCard() {
             Valor diário arrecadado neste mês.
           </p>
         </div>
-        <Button variant="outline" size="sm" className="gap-1 text-xs">
-          Mês atual <ChevronDown size={13} />
-        </Button>
+        <MonthSelect />
       </Card.Header>
       <div className="h-64">
         <Bar data={data} options={options} />
