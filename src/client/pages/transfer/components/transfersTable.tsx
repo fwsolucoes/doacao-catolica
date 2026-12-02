@@ -1,9 +1,10 @@
-import { ChevronLeft, ChevronRight, ReceiptText } from "lucide-react";
+import { ReceiptText } from "lucide-react";
 import { useLoaderData } from "react-router";
 import { Badge } from "~/client/components/ui/badge";
 import { Button } from "~/client/components/ui/button";
 import { Card } from "~/client/components/ui/card";
 import { Table } from "~/client/components/ui/table";
+import { TablePagination } from "~/client/components/ui/table-pagination";
 import type { TransfersLoader } from "~/client/types/transfersLoader";
 import { formatCurrency, formatStatus, getStatusVariant } from "./utils";
 
@@ -75,19 +76,10 @@ function TransfersTable() {
 
       <Card.Footer className="flex-col items-center gap-3 text-sm text-muted-foreground sm:flex-row sm:justify-between">
         <span>Total de {transfers.meta.totalItems} registros</span>
-        <div className="flex items-center gap-3">
-          <span>
-            Página {transfers.meta.page} de {transfers.meta.totalPages}
-          </span>
-          <div className="flex gap-1">
-            <Button variant="outline" size="icon" className="size-9" disabled>
-              <ChevronLeft size={16} />
-            </Button>
-            <Button variant="outline" size="icon" className="size-9" disabled>
-              <ChevronRight size={16} />
-            </Button>
-          </div>
-        </div>
+        <TablePagination
+          currentPage={transfers.meta.page}
+          totalPages={transfers.meta.totalPages}
+        />
       </Card.Footer>
     </Card.Root>
   );

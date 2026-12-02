@@ -18,6 +18,7 @@ const externalTransfersSchema = z.object({
     total: z.number(),
     current_page: z.number(),
     last_page: z.number(),
+    per_page: z.number(),
   }),
 });
 

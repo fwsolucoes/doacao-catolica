@@ -13,6 +13,7 @@ class ListTransfersController {
       campaignPublicId: campaignId,
       startDate: route.query.start_date,
       endDate: route.query.end_date,
+      page: route.query.page ? Number(route.query.page) : undefined,
     });
   }
 }

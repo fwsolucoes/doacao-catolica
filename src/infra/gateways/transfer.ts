@@ -44,7 +44,7 @@ class TransferGateway implements TransferGatewayDTO {
     searchParams: TransferSearchParams,
   ): Promise<SearchResult<Transfer>> {
     let url = `/api/withdraws/${campaignPublicId}`;
-    const query = searchParams.toExternal(["page", "pageLimit"]);
+    const query = searchParams.toExternal(["pageLimit"]);
     url += query === "?" ? "" : query;
 
     const apiResponse = await donationApi.get(url, {
@@ -72,7 +72,7 @@ class TransferGateway implements TransferGatewayDTO {
       ),
       meta: {
         page: data.data.current_page,
-        pageLimit: data.data.last_page,
+        pageLimit: data.data.per_page,
         totalItems: data.data.total,
       },
     });
