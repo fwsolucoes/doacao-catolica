@@ -1,4 +1,3 @@
-import { Calendar } from "lucide-react";
 import { useLocation, useNavigate } from "react-router";
 import { Select } from "~/client/components/ui/select";
 
@@ -54,8 +53,7 @@ function MonthSelect() {
 
   return (
     <Select.Root value={value} onValueChange={handleSelect}>
-      <Select.Trigger className="w-auto gap-1 rounded-md px-3 py-1.5 text-xs">
-        <Calendar size={13} className="shrink-0 text-muted-foreground" />
+      <Select.Trigger className="h-9 min-h-9 w-auto gap-1 rounded-xl border-border bg-transparent px-3 text-xs font-semibold text-primary">
         <Select.Value />
       </Select.Trigger>
       <Select.Content position="popper" align="end">
