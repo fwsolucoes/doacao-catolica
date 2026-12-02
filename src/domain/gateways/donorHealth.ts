@@ -3,7 +3,7 @@ import type { DonorHealth } from "../entities/donorHealth";
 
 type DonorHealthGatewayDTO = {
   getDonorHealth(
-    accountId: number,
+    accountReference: string,
     searchParams: DonorHealthSearchParams,
   ): Promise<DonorHealth>;
 };

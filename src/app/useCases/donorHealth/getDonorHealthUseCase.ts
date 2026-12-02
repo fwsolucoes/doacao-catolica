@@ -2,7 +2,7 @@ import { DonorHealthSearchParams } from "~/app/search/donorHealthSearchParams";
 import type { DonorHealthGatewayDTO } from "~/domain/gateways/donorHealth";
 
 type InputProps = {
-  accountId: number;
+  accountReference: string;
   months: number;
   lapseMonths: number;
 };
@@ -15,7 +15,7 @@ class GetDonorHealthUseCase {
       filter: { months: input.months, lapse_months: input.lapseMonths },
     });
 
-    const report = await this.gateway.getDonorHealth(input.accountId, searchParams);
+    const report = await this.gateway.getDonorHealth(input.accountReference, searchParams);
     return report.toJson();
   }
 }

@@ -17,22 +17,41 @@ type DonorHealthMonth = {
   newLapses: number | null;
   lapsesWithoutReturn: number | null;
   recovered: number | null;
-  subscriptionsNew: number | null;
-  subscriptionsCanceled: number | null;
+  subscriptionsNew: number;
+  /** cancelamentos pelo histórico — null quando o histórico não cobre o mês */
+  subscriptionsCanceledHistory: number | null;
+  /** cancelamentos estimados — usados quando não há histórico */
+  subscriptionsCanceledEstimate: number | null;
+};
+
+/** Indicadores do último mês fechado, já calculados pela API. */
+type DonorHealthSummary = {
+  /** YYYY-MM */
+  lastClosedMonth: string | null;
+  revenue: number | null;
+  revenueYoyPct: number | null;
+  donors: number | null;
+  donorsYoyPct: number | null;
+  loyalDonors: number | null;
+  loyalSharePct: number | null;
+  newLapsesLast12m: number | null;
+  canceledLast12m: number | null;
 };
 
 type DonorHealthProps = {
   /** janela do relatório em meses (parâmetro `months`) */
   windowMonths: number;
-  /** meses sem doar para considerar lapso (parâmetro `lapse_months`) */
+  /**
+   * meses sem doar para considerar lapso (parâmetro `lapse_months`).
+   * A API usa a mesma janela para o doador fiel.
+   */
   lapseMonths: number;
+  /** YYYY-MM — antes disso os cancelamentos são estimados */
+  cancelHistoryReliableFrom: string | null;
+  summary: DonorHealthSummary;
   /** ordenados do mais antigo para o mais recente */
   months: DonorHealthMonth[];
 };
-
-/** Doador fiel = doou em todos os seis meses até o mês indicado (regra da API). */
-const LOYALTY_WINDOW_MONTHS = 6;
-const KPI_WINDOW_MONTHS = 12;
 
 const MONTH_ABBREVIATIONS = [
   "jan", "fev", "mar", "abr", "mai", "jun",
@@ -68,14 +87,12 @@ function formatPercent(value: number, signed = false): string {
   return signed && value > 0 ? `+${formatted}%` : `${formatted}%`;
 }
 
-function variation(current: number, previous: number | undefined): number | null {
-  if (!previous) return null;
-  return ((current - previous) / previous) * 100;
-}
-
-function sumNullable(values: (number | null)[]): number | null {
-  const known = values.filter((value): value is number => value !== null);
-  return known.length ? known.reduce((total, value) => total + value, 0) : null;
+function canceledOf(month: DonorHealthMonth) {
+  const isEstimate = month.subscriptionsCanceledHistory === null;
+  const value = isEstimate
+    ? month.subscriptionsCanceledEstimate
+    : month.subscriptionsCanceledHistory;
+  return { value, isEstimate: isEstimate && value !== null };
 }
 
 const NUMBER_WORDS: Record<number, string> = {
@@ -90,11 +107,15 @@ function monthsInWords(count: number): string {
 class DonorHealth {
   readonly windowMonths: number;
   readonly lapseMonths: number;
+  readonly cancelHistoryReliableFrom: string | null;
+  readonly summary: DonorHealthSummary;
   readonly months: DonorHealthMonth[];
 
   private constructor(props: DonorHealthProps) {
     this.windowMonths = props.windowMonths;
     this.lapseMonths = props.lapseMonths;
+    this.cancelHistoryReliableFrom = props.cancelHistoryReliableFrom;
+    this.summary = props.summary;
     this.months = props.months;
   }
 
@@ -102,67 +123,63 @@ class DonorHealth {
     return new DonorHealth(props);
   }
 
-  private get closedMonths(): DonorHealthMonth[] {
-    return this.months.filter((month) => !month.isPartial);
-  }
-
   private findMonth(month: string): DonorHealthMonth | undefined {
     return this.months.find((item) => item.month === month);
   }
 
+  private buildRevenueTrend(): string | null {
+    const { lastClosedMonth, revenue, revenueYoyPct } = this.summary;
+    if (!lastClosedMonth || revenue === null || revenueYoyPct === null) return null;
+
+    const previousMonth = previousYearMonth(lastClosedMonth);
+    const previous = this.findMonth(previousMonth);
+    const direction = revenueYoyPct < 0 ? "caiu" : "subiu";
+
+    // mesmo mês do ano anterior dentro da janela → mostra os dois valores
+    if (previous && previous.revenueTotal > 0) {
+      return `A receita mensal ${direction} de ${formatMoney(previous.revenueTotal)} em ${formatMonth(
+        previousMonth,
+      )} para ${formatMoney(revenue)} em ${formatMonth(lastClosedMonth)}.`;
+    }
+
+    return `A receita mensal ${direction} ${formatPercent(Math.abs(revenueYoyPct))} entre ${formatMonth(
+      previousMonth,
+    )} e ${formatMonth(lastClosedMonth)}.`;
+  }
+
   private buildLastClosedMonth() {
-    const closed = this.closedMonths;
-    const last = closed.at(-1);
-    if (!last) return null;
+    const summary = this.summary;
+    if (!summary.lastClosedMonth) return null;
 
-    const sameMonthLastYear = this.findMonth(previousYearMonth(last.month));
-    const kpiWindow = closed.slice(-KPI_WINDOW_MONTHS);
-
-    const revenueVariation = variation(last.revenueTotal, sameMonthLastYear?.revenueTotal);
-    const donorsVariation = variation(last.donors, sameMonthLastYear?.donors);
-    const loyalShare =
-      last.loyalDonors !== null && last.donors > 0
-        ? (last.loyalDonors / last.donors) * 100
-        : null;
-    const newLapses = sumNullable(kpiWindow.map((month) => month.newLapses));
-    const canceled = sumNullable(kpiWindow.map((month) => month.subscriptionsCanceled));
-
-    const revenueTrend = sameMonthLastYear
-      ? `A receita mensal ${
-          last.revenueTotal < sameMonthLastYear.revenueTotal ? "caiu" : "subiu"
-        } de ${formatMoney(sameMonthLastYear.revenueTotal)} em ${formatMonth(
-          sameMonthLastYear.month,
-        )} para ${formatMoney(last.revenueTotal)} em ${formatMonth(last.month)}.`
-      : null;
+    const yoyCaption = (value: number | null) =>
+      value === null
+        ? "Sem dados do mesmo mês do ano anterior"
+        : `${formatPercent(value, true)} vs. mesmo mês do ano anterior`;
 
     return {
-      label: formatMonth(last.month),
-      revenueTrend,
+      label: formatMonth(summary.lastClosedMonth),
+      revenueTrend: this.buildRevenueTrend(),
       kpis: {
         revenue: {
-          value: formatMoney(last.revenueTotal),
-          variation: revenueVariation,
-          caption:
-            revenueVariation === null
-              ? "Sem dados do mesmo mês do ano anterior"
-              : `${formatPercent(revenueVariation, true)} vs. mesmo mês do ano anterior`,
+          value: summary.revenue === null ? EMPTY_VALUE : formatMoney(summary.revenue),
+          variation: summary.revenueYoyPct,
+          caption: yoyCaption(summary.revenueYoyPct),
         },
         donors: {
-          value: formatInteger(last.donors),
-          variation: donorsVariation,
-          caption:
-            donorsVariation === null
-              ? "Sem dados do mesmo mês do ano anterior"
-              : `${formatPercent(donorsVariation, true)} vs. mesmo mês do ano anterior`,
+          value: formatInteger(summary.donors),
+          variation: summary.donorsYoyPct,
+          caption: yoyCaption(summary.donorsYoyPct),
         },
         loyalDonors: {
-          value: formatInteger(last.loyalDonors),
+          value: formatInteger(summary.loyalDonors),
           caption:
-            loyalShare === null ? EMPTY_VALUE : `${formatPercent(loyalShare)} dos doadores do mês`,
+            summary.loyalSharePct === null
+              ? EMPTY_VALUE
+              : `${formatPercent(summary.loyalSharePct)} dos doadores do mês`,
         },
         newLapses: {
-          value: formatInteger(newLapses),
-          caption: `${formatInteger(canceled)} cancelamentos formais no período`,
+          value: formatInteger(summary.newLapsesLast12m),
+          caption: `${formatInteger(summary.canceledLast12m)} cancelamentos formais em 12 meses`,
         },
       },
     };
@@ -177,7 +194,10 @@ class DonorHealth {
       windowMonths: this.windowMonths,
       lapseMonths: this.lapseMonths,
       lapseMonthsInWords: monthsInWords(this.lapseMonths),
-      loyaltyWindowInWords: monthsInWords(LOYALTY_WINDOW_MONTHS),
+      cancelHistoryReliableFromLabel: this.cancelHistoryReliableFrom
+        ? formatMonth(this.cancelHistoryReliableFrom)
+        : null,
+      hasEstimatedCancellations: this.months.some((month) => canceledOf(month).isEstimate),
       hasPartialMonth,
       periodLabel:
         first && last
@@ -198,7 +218,7 @@ class DonorHealth {
         lapsesWithoutReturn: month.lapsesWithoutReturn,
         recovered: month.recovered,
         subscriptionsNew: month.subscriptionsNew,
-        subscriptionsCanceled: month.subscriptionsCanceled,
+        subscriptionsCanceled: canceledOf(month).value,
       })),
       // linhas formatadas para a tabela "Dados mensais"
       rows: this.months.map((month) => ({
@@ -218,7 +238,9 @@ class DonorHealth {
         lapsesWithoutReturn: formatInteger(month.lapsesWithoutReturn),
         recovered: formatInteger(month.recovered),
         subscriptionsNew: formatInteger(month.subscriptionsNew),
-        subscriptionsCanceled: formatInteger(month.subscriptionsCanceled),
+        subscriptionsCanceled: canceledOf(month).isEstimate
+          ? `≈ ${formatInteger(canceledOf(month).value)}`
+          : formatInteger(canceledOf(month).value),
       })),
     };
   }
@@ -227,4 +249,4 @@ class DonorHealth {
 type DonorHealthJson = ReturnType<DonorHealth["toJson"]>;
 
 export { DonorHealth };
-export type { DonorHealthJson, DonorHealthMonth, DonorHealthProps };
+export type { DonorHealthJson, DonorHealthMonth, DonorHealthProps, DonorHealthSummary };

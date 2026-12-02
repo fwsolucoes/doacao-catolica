@@ -3,7 +3,7 @@ import type { DonorHealthReport } from "~/client/types/donorHealthReportLoader";
 
 function Glossary({ report }: { report: DonorHealthReport }) {
   const lapse = report.lapseMonthsInWords;
-  const loyalty = report.loyaltyWindowInWords;
+  const cancelHistoryFrom = report.cancelHistoryReliableFromLabel;
 
   const terms = [
     {
@@ -18,7 +18,7 @@ function Glossary({ report }: { report: DonorHealthReport }) {
     },
     {
       term: "Doador fiel",
-      details: `Doou em todos os ${loyalty} até o mês indicado, incluindo ele.`,
+      details: `Doou em todos os ${lapse} até o mês indicado, incluindo ele.`,
     },
     {
       term: "Novo lapso e sem retorno",
@@ -30,8 +30,11 @@ function Glossary({ report }: { report: DonorHealthReport }) {
     },
     {
       term: "Subscriptions novas e canceladas",
-      details:
-        "Novas pela data de criação; canceladas pelo histórico de cancelamentos. Quando o histórico não cobre o período, os cancelamentos são estimativas.",
+      details: `Novas pela data de criação; canceladas pelo histórico de cancelamentos. ${
+        cancelHistoryFrom
+          ? `O histórico começa em ${cancelHistoryFrom}; antes disso os cancelamentos são estimativas, marcadas com ≈ na tabela.`
+          : "Quando o histórico não cobre o período, os cancelamentos são estimativas, marcadas com ≈ na tabela."
+      }`,
     },
     {
       term: "Mês parcial e valores indisponíveis",

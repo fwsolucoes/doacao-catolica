@@ -4,7 +4,9 @@ import type { DonorHealthReport } from "~/client/types/donorHealthReportLoader";
 
 type Row = DonorHealthReport["rows"][number];
 
-const COLUMNS: { key: Exclude<keyof Row, "month" | "label">; label: string }[] = [
+type Column = { key: Exclude<keyof Row, "month" | "label">; label: string };
+
+const columnsFor = (lapseMonths: number): Column[] => [
   { key: "revenueTotal", label: "Receita total" },
   { key: "revenueBoleto", label: "Boleto" },
   { key: "revenuePix", label: "Pix" },
@@ -12,7 +14,7 @@ const COLUMNS: { key: Exclude<keyof Row, "month" | "label">; label: string }[] =
   { key: "revenueAutomaticPix", label: "Pix automático" },
   { key: "donations", label: "Doações" },
   { key: "donors", label: "Doadores" },
-  { key: "loyalDonors", label: "Fiéis (6m)" },
+  { key: "loyalDonors", label: `Fiéis (${lapseMonths}m)` },
   { key: "newLapses", label: "Novos lapsos" },
   { key: "lapsesWithoutReturn", label: "Lapsos sem retorno" },
   { key: "recovered", label: "Recuperados" },
@@ -21,6 +23,8 @@ const COLUMNS: { key: Exclude<keyof Row, "month" | "label">; label: string }[] =
 ];
 
 function MonthlyTable({ report }: { report: DonorHealthReport }) {
+  const columns = columnsFor(report.lapseMonths);
+
   return (
     <section className="flex flex-col gap-3" aria-labelledby="donor-health-monthly">
       <div className="flex flex-col gap-1">
@@ -35,7 +39,7 @@ function MonthlyTable({ report }: { report: DonorHealthReport }) {
           <Table.Header>
             <Table.Row>
               <Table.Head>Mês</Table.Head>
-              {COLUMNS.map((column) => (
+              {columns.map((column) => (
                 <Table.Head key={column.key} className="text-right">
                   {column.label}
                 </Table.Head>
@@ -48,7 +52,7 @@ function MonthlyTable({ report }: { report: DonorHealthReport }) {
                 <Table.Cell className="font-semibold">
                   {row.label}
                 </Table.Cell>
-                {COLUMNS.map((column) => (
+                {columns.map((column) => (
                   <Table.Cell key={column.key} className="text-right tabular-nums">
                     {row[column.key]}
                   </Table.Cell>
