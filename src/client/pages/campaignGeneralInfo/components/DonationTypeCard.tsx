@@ -84,7 +84,7 @@ function DonationTypeCard() {
               variant="ghost"
               onClick={() => setDonationType(value)}
               className={cn(
-                "relative h-auto flex-col items-start gap-3.5 rounded-xl border p-5 text-left transition-colors hover:brightness-100",
+                "relative h-auto flex-col items-start gap-3.5 whitespace-normal rounded-xl border p-5 text-left transition-colors hover:brightness-100",
                 selected
                   ? "border-primary bg-primary/5 hover:bg-primary/5"
                   : "border-border hover:bg-muted/50",

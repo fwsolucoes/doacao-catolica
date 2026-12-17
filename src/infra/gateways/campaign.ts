@@ -145,6 +145,7 @@ class CampaignGateway implements CampaignGatewayDTO {
       monthly_goal: input.monthlyGoal,
       preferences: {
         registration_title: input.registrationTitle,
+        registration_text: input.description,
         why_donate_enabled: input.whyDonateEnabled,
         why_donate_title: input.whyDonateTitle,
         why_donate_text: input.whyDonateText,
